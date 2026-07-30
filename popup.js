@@ -1,6 +1,5 @@
 console.log("Hello world!")
 
-
 var isOn = true
 
 const toggleButton = document.querySelector("#toggle-button");
@@ -24,10 +23,11 @@ async function loadUI() {
 		toggleButton.className = "toggle-button-off"
 		toggleButton.textContent = "Sleeping"
 	}
+	sendMessage()
 }
 
 function sendMessage() {
- 	chrome.runtime.sendMessage({ title:"toggle")   		
+ 	chrome.runtime.sendMessage({ title:"toggle" }) 
 }
 
 async function toggleApp() {
@@ -45,7 +45,6 @@ async function toggleApp() {
 			chrome.tabs.onUpdated.removeListener(handleURL)
 		}
 		loadUI()
-		sendMessage()
 	})
 }
 

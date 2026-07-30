@@ -5,9 +5,11 @@ chrome.runtime.onMessage.addListener((message) => {
         handleToggleMessage()
 })
 
+handleToggleMessage()
+
 function handleToggleMessage() {
     chrome.storage.local.get("extensionEnabled").then((data) => {
-        const isOn = data.extensionEnabled ?? false
+        const isOn = data.extensionEnabled ?? true
         toggleFunctionality(isOn)
         console.log("Worker initialized. Is on:", isOn)
     })
@@ -22,7 +24,8 @@ function toggleFunctionality(isOn) {
         chrome.tabs.onUpdated.removeListener(replaceHomepage)
 }
 
-async function replaceHomepage(_tabId, changeInfo, tab) => {
+async function replaceHomepage(_tabId, changeInfo, tab) {
+    console.log("Running!!!!")
     if (checkYTHomePage(tab, changeInfo)) {
         console.log("Found a homepage!")
         const vids = await scrapeHistory()
