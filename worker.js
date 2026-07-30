@@ -1,12 +1,34 @@
 console.log("Worker running!!!")
 
-chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
+chrome.runtime.onMessage.addListener((message) => {
+    if (message.title === "toggle") 
+        handleToggleMessage()
+})
+
+function handleToggleMessage() {
+    chrome.storage.local.get("extensionEnabled").then((data) => {
+        const isOn = data.extensionEnabled ?? false
+        toggleFunctionality(isOn)
+        console.log("Worker initialized. Is on:", isOn)
+    })
+}
+
+
+function toggleFunctionality(isOn) {
+
+    if (isOn) 
+        chrome.tabs.onUpdated.addListener(replaceHomepage)
+    else 
+        chrome.tabs.onUpdated.removeListener(replaceHomepage)
+}
+
+async function replaceHomepage(_tabId, changeInfo, tab) => {
     if (checkYTHomePage(tab, changeInfo)) {
         console.log("Found a homepage!")
         const vids = await scrapeHistory()
         chrome.tabs.sendMessage(tab.id, { type: 'REPLACE_HOMEPAGE', vids })
     }
-})
+}
 
 // check whether the current page is the youtube homepage or not
 function checkYTHomePage(tab, changeInfo) {
@@ -39,7 +61,7 @@ async function scrapeRecommendedFromSelected(selectedHistory) {
 
 	const newWindow = await chrome.windows.create({
 		focused: false,
-		// incognito: true,
+		incognito: true,
 	})
 
 	const windowId = newWindow.id
@@ -108,16 +130,18 @@ async function scrapeReccommendedFromTab(tabId) {
                     const title = titleEl?.getAttribute('aria-label')?.trim() || titleEl?.innerText?.trim();
                     const url = titleEl?.href; // the <a> itself IS ytLockupMetadataViewModelTitle
 
-                    // Video Length — not visible in this screenshot, need to expand the thumbnail <a> to confirm
+                    // Video Length — not visible in this screenshot, need to expand the collapsed overlay to confirm selector
                     const videoLength = node.querySelector('.yt-badge-shape__text')?.innerText || "0:00";
 
-                    // Thumbnail — also need to expand the collapsed <a class="ytLockupViewModelContentImage">
+                    // Thumbnail — confirmed: img sits inside <a class="ytLockupViewModelContentImage"> > yt-thumbnail-view-model > div.ytThumbnailViewModelImage > img
                     const thumbImg = node.querySelector('.ytLockupViewModelContentImage img');
-                    const thumbnail = thumbImg?.src || "";
+                    const thumbnail = thumbImg?.src || thumbImg?.getAttribute('src') || "";
 
                     // Channel — the Metadata div under TextContainer is collapsed in your screenshot (2nd metadata div)
                     const channelNameEl = node.querySelector('.ytLockupMetadataViewModelMetadata');
                     const channelName = channelNameEl?.innerText?.trim() || "Unknown Channel";
+
+                    console.log({ title, videoLength, url, thumbnail, channelName, channelIcon: "" });
 
                     if (title && url) {
                         data.push({ title, videoLength, url, thumbnail, channelName, channelIcon: "" });

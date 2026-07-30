@@ -1,6 +1,6 @@
 {
 	"manifest_version": 3,
-	"name": "Testing Shit",
+	"name": "free-tube",
 	"version": "1.0",
 	"permissions": [
 		"history",
@@ -10,7 +10,7 @@
 	],
 	"content_scripts": [
 		{
-			"matches": ["*://*.youtube.com/*"],
+			"matches": ["*://*.youtube.com/"],
 			"js": ["content.js"],
 			"run_at": "document_idle"		}
 	],
