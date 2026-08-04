@@ -1,21 +1,17 @@
-showLoadingScreen();
+chrome.runtime.onMessage.addListener((message) => {
+    if (message.title === "toggle") 
+        handleToggleMessage()
+})
 
-chrome.storage.local.get("extensionEnabled").then((result) => {
-    if (result.extensionEnabled) {
-        // Handles the very first load
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", showLoadingScreen);
-        } else {
-            showLoadingScreen(); // DOM already ready by the time script ran
-        }
+handleToggleMessage()
 
-        // Handles YouTube's SPA navigation (no full page reload)
-        document.addEventListener("yt-navigate-finish", () => {
-            console.log("YouTube SPA navigation detected");
-            showLoadingScreen();
-        });
-    }
-});
+function handleToggleMessage() {
+    chrome.storage.local.get("extensionEnabled").then((data) => {
+        const isOn = data.extensionEnabled ?? true
+        if (isOn)
+            showLoadingScreen()
+    })
+}
 
 function injectSpinnerKeyframes() {
     if (document.getElementById('vid-spinner-keyframes')) return
@@ -29,18 +25,28 @@ function showLoadingScreen() {
     console.log("Showing loading screen")
     const homePage = document.querySelector("#primary")
     if (!homePage) return
- 
+
     injectSpinnerKeyframes()
- 
+
     const wrapper = document.createElement('div')
     wrapper.style.cssText = `
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
         width: 100%;
         padding: 80px 0;
     `
- 
+
+    const text = document.createElement('div')
+    text.textContent = "FreeTube is doing its magic!"
+    text.style.cssText = `
+        margin-bottom: 16px;
+        font-size: 16px;
+        font-weight: 500;
+        color: #e0e0e0;
+    `
+
     const spinner = document.createElement('div')
     spinner.className = "spinner"
     spinner.style.cssText = `
@@ -51,17 +57,19 @@ function showLoadingScreen() {
         border-radius: 50%;
         animation: vid-spin 0.8s linear infinite;
     `
- 
+
+    wrapper.appendChild(text)
     wrapper.appendChild(spinner)
     homePage.replaceChildren(wrapper)
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, _sendResponse) => {
+chrome.runtime.onMessage.addEventListener((message, _sender, _sendResponse) => {
     console.log("Content script received:", message)
 
     if (message.type === 'REPLACE_HOMEPAGE') {
         replaceHomePage(message.vids)
     }
+
 })
 
 
@@ -155,24 +163,16 @@ function createVidCard(vid) {
         color: #238e96;
         margin-bottom: 6px;
     `
- 
+    
     const channelInfo = document.createElement('div')
     channelInfo.style.cssText = `display: flex; align-items: center; gap: 8px;`
- 
-    const channelIcon = document.createElement('div')
-    channelIcon.style.cssText = `
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #d9d9d9;
-        flex-shrink: 0;
-    `
- 
+
     const channelName = document.createElement('span')
     channelName.textContent = vid.channelName
     channelName.style.cssText = `font-size: 12px; color: #606060;`
- 
-    channelInfo.appendChild(channelIcon)
+
+    channelInfo.appendChild(channelName)
+
     channelInfo.appendChild(channelName)
  
     link.appendChild(thumbContainer)

@@ -6,13 +6,18 @@ const toggleButton = document.querySelector("#toggle-button");
 
 // Change the UI according to whether the app is on or off
 document.addEventListener('DOMContentLoaded', async () => {
-	await loadUI()
+	await initData()
+	loadUI()
 })
 
-async function loadUI() {
-	console.log("loading UI")
+async function initData() {
 	const data = await chrome.storage.local.get("extensionEnabled")
+	console.log(data)
 	isOn = data.extensionEnabled ?? true
+}
+
+function loadUI() {
+	console.log("loading UI")
 
 	if (isOn) {
 		toggleButton.className = "toggle-button-on"
@@ -31,21 +36,12 @@ function sendMessage() {
 }
 
 async function toggleApp() {
-
 	console.log("loading app")
 	isOn = !isOn
-
-	chrome.storage.local.set({ extensionEnabled: isOn }).then( () => {
-
-		if (isOn) {
-			chrome.tabs.onUpdated.addListener(handleURL)
-		}
-		
-		else {
-			chrome.tabs.onUpdated.removeListener(handleURL)
-		}
-		loadUI()
-	})
+	await chrome.storage.local.set({ extensionEnabled : isOn })
+	const data = await chrome.storage.local.get("extensionEnabled")
+	console.log(data)
+	loadUI()
 }
 
 toggleButton.addEventListener('click', toggleApp)

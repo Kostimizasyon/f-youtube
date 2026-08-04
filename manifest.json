@@ -13,7 +13,8 @@
 		{
 			"matches": ["*://*.youtube.com/"],
 			"js": ["content.js"],
-			"run_at": "document_idle"		}
+			"run_at": "document_start"
+		}
 	],
 	"host_permissions": [
 		"https://*.youtube.com/*"
@@ -22,6 +23,6 @@
 		"service_worker": "worker.js"
 	},
 	"action": {
-		"default_popup": "popup.html"
-	}
+		"default_popup": "popup.html",
+	},
 }

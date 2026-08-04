@@ -11,7 +11,6 @@ function handleToggleMessage() {
     chrome.storage.local.get("extensionEnabled").then((data) => {
         const isOn = data.extensionEnabled ?? true
         toggleFunctionality(isOn)
-        console.log("Worker initialized. Is on:", isOn)
     })
 }
 
@@ -56,7 +55,7 @@ async function scrapeHistory() {
 	}
 
 	const shuffled = [...data].sort(() => 0.5 - Math.random())
-	const selected = shuffled.slice(0, 10)
+	const selected = shuffled.slice(0, 20)
 	return await scrapeRecommendedFromSelected(selected)
 }
 
@@ -67,6 +66,11 @@ async function scrapeRecommendedFromSelected(selectedHistory) {
 		incognito: true,
 	})
 
+
+    if (!newWindow || !newWindow.id) {
+        throw new Error("Failed to create incognito window — check that 'Allow in Incognito' is enabled for this extension.")
+    }
+
 	const windowId = newWindow.id
 
 	const allResults = await Promise.all(
@@ -75,7 +79,7 @@ async function scrapeRecommendedFromSelected(selectedHistory) {
 
     chrome.windows.remove(windowId)
 
-    return allResults.flat().slice(0, 12); //TODO: also input
+    return allResults.flat().slice(0, 20); //TODO: also input
 }
 
 async function scrapeRecommendedFromLink(link, windowId) {
@@ -94,7 +98,7 @@ async function scrapeRecommendedFromLink(link, windowId) {
 		chrome.tabs.onUpdated.addListener(listener)
 	})
 
-	await new Promise(resolve => setTimeout(resolve, 2000))
+	await new Promise(resolve => setTimeout(resolve, 1000))
 
 	const results = await scrapeReccommendedFromTab(tabId)
 
@@ -121,33 +125,37 @@ async function scrapeReccommendedFromTab(tabId) {
                 };
 
                 // 1. Wait for the new lockup view model to render
-                await waitForSelector('yt-lockup-view-model', 20000);
+                await waitForSelector('yt-lockup-view-model', 2000);
 
                 // 2. Select all recommendation instances
                 const videoNodes = document.querySelectorAll('yt-lockup-view-model');
                 const data = [];
 
                 videoNodes.forEach((node) => {
-                    // Title & URL — title lives on the <a>, inside the metadata text container
                     const titleEl = node.querySelector('.ytLockupMetadataViewModelTitle');
-                    const title = titleEl?.getAttribute('aria-label')?.trim() || titleEl?.innerText?.trim();
-                    const url = titleEl?.href; // the <a> itself IS ytLockupMetadataViewModelTitle
+                    const rawTitle = titleEl?.getAttribute('aria-label') || titleEl?.innerText || "";
+                    const title = rawTitle.split('\n')[0].trim();
+                    const url = titleEl?.href;
 
-                    // Video Length — not visible in this screenshot, need to expand the collapsed overlay to confirm selector
-                    const videoLength = node.querySelector('.yt-badge-shape__text')?.innerText || "0:00";
+                    // Thumbnail img is lazy-loaded and never fires in an unfocused window,
+                    // so build it directly from the video ID instead.
+                    const videoIdMatch = url?.match(/[?&]v=([^&]+)/);
+                    const videoId = videoIdMatch ? videoIdMatch[1] : null;
+                    const thumbnail = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : "";
 
-                    // Thumbnail — confirmed: img sits inside <a class="ytLockupViewModelContentImage"> > yt-thumbnail-view-model > div.ytThumbnailViewModelImage > img
-                    const thumbImg = node.querySelector('.ytLockupViewModelContentImage img');
-                    const thumbnail = thumbImg?.src || thumbImg?.getAttribute('src') || "";
+                    // Duration lives in the thumbnail's bottom overlay badge, not the title text
+                    const overlayEl = node.querySelector('yt-thumbnail-view-model .ytThumbnailBottomOverlayViewModelHost');
+                    const videoLength = overlayEl?.querySelector('.badge-shape-wiz__text')?.innerText?.trim()
+                        || overlayEl?.innerText?.trim()
+                        || "0:00";
 
-                    // Channel — the Metadata div under TextContainer is collapsed in your screenshot (2nd metadata div)
                     const channelNameEl = node.querySelector('.ytLockupMetadataViewModelMetadata');
                     const channelName = channelNameEl?.innerText?.trim() || "Unknown Channel";
 
-                    console.log({ title, videoLength, url, thumbnail, channelName, channelIcon: "" });
+                    console.log({ title, videoLength, url, thumbnail, channelName });
 
                     if (title && url) {
-                        data.push({ title, videoLength, url, thumbnail, channelName, channelIcon: "" });
+                        data.push({ title, videoLength, url, thumbnail, channelName });
                     }
                 });
                               
