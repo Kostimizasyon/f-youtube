@@ -20,9 +20,18 @@
 		"https://*.youtube.com/*"
 	],
 	"background": {
-		"service_worker": "worker.js"
+		"service_worker": "background.js",
+		"scripts": ["background.js"]
 	},
 	"action": {
-		"default_popup": "popup.html",
+		"default_popup": "popup.html"
 	},
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "free-tube@tozaringdev.info",
+			"data_collection_permissions": {
+				"required": ["none"]
+			}
+		}
+	}
 }
