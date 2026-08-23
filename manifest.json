@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "free-tube",
-	"version": "1.0",
+	"version": "1.0.1",
 	"permissions": [
 		"history",
 		"scripting",
@@ -20,7 +20,6 @@
 		"https://*.youtube.com/*"
 	],
 	"background": {
-		"service_worker": "background.js",
 		"scripts": ["background.js"]
 	},
 	"action": {
